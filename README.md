@@ -8,6 +8,20 @@ migrations, Docker secret files, strict JSON over HTTP and the allow-list logger
 Part of the anonymous feedback system (anon-fb). See the architecture and
 crypto protocol spec for the design; decision numbers (D1-D27) refer to it.
 
+## Layout
+
+| Package | Contents |
+| --- | --- |
+| `secret` | `ReadKey` (raw key of an exact size, such as k_S or k_M) and `ReadPassword` from Docker secret files |
+| `db` | `Open`: pgx pool for the service's own role, password from a secret file; `SQLState` and the constraint codes the services act on |
+| `migrate` | `Up`: applies embedded `NNNN_name.up.sql` files in order, each in its own transaction under an advisory lock, recorded in `<schema>.schema_migrations` |
+| `httpx` | Strict JSON bodies with a size limit (encoding/json/v2), JSON responses and `protocol.APIError` bodies, canonical UUIDs, `Serve` with timeouts and graceful shutdown |
+| `logx` | `New`: JSON log lines that keep only allow-listed attributes and never the time |
+
+Each service migrates only its own schema, as its own role, when it starts.
+`migrate` and `db` are tested against a real PostgreSQL by anon-fb's
+integration tests; the unit tests here use a fake database.
+
 ## Development
 
 ```sh
